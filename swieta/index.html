@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Rodzinne Losowanie Świąteczne</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="config.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="site-header">
+            <div class="brand-badge" aria-hidden="true">🎄 Secret Santa</div>
+            <h1 class="site-title">Rodzinne Losowanie Świąteczne</h1>
+            <p class="site-subtitle">Sprawdź, komu kupujesz prezent i zbieraj pomysły dla bliskich.</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Baner ostrzegawczy przy braku konfiguracji lub błędu ładowania SDK -->
+            <section id="config-warning" class="alert alert-warning" role="alert" hidden>
+                <strong>Aplikacja wymaga konfiguracji.</strong>
+                <span id="config-warning-text">
+                    Uzupełnij <code>SUPABASE_URL</code> oraz <code>SUPABASE_ANON_KEY</code> w pliku <code>config.js</code>.
+                </span>
+            </section>
+
+            <!-- Stan początkowego ładowania (np. automatyczne logowanie z URL lub localStorage) -->
+            <section id="loading-view" class="card loading-card" aria-live="polite" hidden>
+                <div class="spinner" aria-hidden="true"></div>
+                <p id="loading-text" class="loading-text">Sprawdzanie Twojego PIN-u...</p>
+            </section>
+
+            <!-- Ekran logowania po PIN-ie -->
+            <section id="login-view" class="card login-card" aria-labelledby="login-heading">
+                <h2 id="login-heading" class="card-title">Wejdź do losowania</h2>
+                <p class="card-description">
+                    Wpisz swój indywidualny PIN otrzymany od organizatora lub otwórz swój spersonalizowany link.
+                </p>
+
+                <form id="login-form" class="stack-form" novalidate>
+                    <div class="form-group">
+                        <label for="pin-input" class="form-label">Twój PIN</label>
+                        <input
+                            id="pin-input"
+                            name="pin"
+                            type="text"
+                            class="form-input pin-input"
+                            placeholder="np. A7K9P2"
+                            autocomplete="one-time-code"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            minlength="4"
+                            maxlength="12"
+                            required
+                        >
+                        <p class="form-hint">Wielkość liter nie ma znaczenia (4–12 znaków).</p>
+                    </div>
+
+                    <div id="login-error" class="alert alert-error" role="alert" hidden></div>
+
+                    <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+                        <span class="btn-label">Zobacz moje losowanie</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Widok główny po zalogowaniu -->
+            <div id="dashboard-view" class="dashboard" hidden>
+                <!-- Pasek zalogowanego uczestnika -->
+                <div class="card user-bar">
+                    <div class="user-bar-info">
+                        <span class="user-bar-label">Zalogowano jako</span>
+                        <strong id="greeting-name" class="user-bar-name">...</strong>
+                    </div>
+                    <div class="user-bar-actions">
+                        <button id="refresh-btn" type="button" class="btn btn-secondary btn-sm">
+                            Odśwież
+                        </button>
+                        <button id="logout-btn" type="button" class="btn btn-outline btn-sm">
+                            Zmień PIN / Wyloguj
+                        </button>
+                    </div>
+                </div>
+
+                <div id="dashboard-error" class="alert alert-error" role="alert" hidden></div>
+
+                <!-- Sekcja 1: Kogo wylosowałem -->
+                <section class="card draw-card" aria-labelledby="draw-heading">
+                    <div class="draw-card-top">
+                        <div>
+                            <p id="draw-heading" class="section-eyebrow">Sekcja 1 · Twoje losowanie</p>
+                            <p class="draw-lead">Kupujesz świąteczny prezent dla:</p>
+                        </div>
+                        <button
+                            id="toggle-reveal-btn"
+                            type="button"
+                            class="btn btn-ghost btn-sm"
+                            aria-pressed="false"
+                        >
+                            Ukryj imię
+                        </button>
+                    </div>
+
+                    <div class="assigned-box">
+                        <span class="assigned-icon" aria-hidden="true">🎁</span>
+                        <p id="assigned-name" class="assigned-name">...</p>
+                    </div>
+                    <p class="draw-note">
+                        Nie zdradzaj nikomu, kogo wylosowałeś — chyba że po rozpakowaniu prezentów!
+                    </p>
+                </section>
+
+                <!-- Sekcja 2: Pomysły dla wylosowanej osoby -->
+                <section class="card" aria-labelledby="assigned-ideas-heading">
+                    <div class="section-header">
+                        <div>
+                            <p class="section-eyebrow">Sekcja 2 · Inspiracje</p>
+                            <h2 id="assigned-ideas-heading" class="card-title">
+                                Pomysły dla wylosowanej osoby
+                            </h2>
+                        </div>
+                        <span id="assigned-ideas-count" class="count-badge">0</span>
+                    </div>
+
+                    <p class="anonymity-note">
+                        Dla zachowania niespodzianki autorzy zgłoszonych pomysłów pozostają anonimowi.
+                    </p>
+
+                    <ul id="assigned-ideas-list" class="ideas-list" hidden></ul>
+                    <p id="assigned-ideas-empty" class="empty-state">
+                        Nikt jeszcze nie dodał pomysłu dla tej osoby. Zajrzyj tu ponownie później!
+                    </p>
+                </section>
+
+                <!-- Sekcja 3: Dodaj pomysł na prezent -->
+                <section class="card" aria-labelledby="add-idea-heading">
+                    <div class="section-header">
+                        <div>
+                            <p class="section-eyebrow">Sekcja 3 · Pomóż rodzinie</p>
+                            <h2 id="add-idea-heading" class="card-title">Dodaj pomysł na prezent</h2>
+                        </div>
+                    </div>
+                    <p class="card-description">
+                        Możesz zgłosić pomysł dla dowolnej osoby z rodziny (również dla siebie jako podpowiedź).
+                        Twoje imię zapisze się wyłącznie przy Twoich własnych wpisach.
+                    </p>
+
+                    <form id="add-idea-form" class="stack-form" novalidate>
+                        <div class="form-group">
+                            <label for="idea-recipient" class="form-label">Dla kogo pomysł?</label>
+                            <select id="idea-recipient" name="recipient" class="form-select" required>
+                                <option value="">Wybierz osobę z rodziny...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="idea-title" class="form-label">Pomysł na prezent</label>
+                            <input
+                                id="idea-title"
+                                name="title"
+                                type="text"
+                                class="form-input"
+                                placeholder="np. Ciepły szalik z wełny merino lub gra planszowa"
+                                maxlength="200"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="idea-link" class="form-label">
+                                Link do sklepu / przykładu <span class="optional-tag">(opcjonalnie)</span>
+                            </label>
+                            <input
+                                id="idea-link"
+                                name="link"
+                                type="url"
+                                class="form-input"
+                                placeholder="https://..."
+                                maxlength="1000"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="idea-note" class="form-label">
+                                Dodatkowa uwaga <span class="optional-tag">(opcjonalnie)</span>
+                            </label>
+                            <textarea
+                                id="idea-note"
+                                name="note"
+                                class="form-textarea"
+                                rows="3"
+                                placeholder="np. Rozmiar M, kolor granatowy albo preferowane wydanie"
+                                maxlength="1000"
+                            ></textarea>
+                        </div>
+
+                        <div id="add-idea-feedback" class="alert" role="status" hidden></div>
+
+                        <button id="add-idea-submit" type="submit" class="btn btn-primary">
+                            <span class="btn-label">Zapisz pomysł</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Sekcja 4: Moje zgłoszone pomysły -->
+                <section class="card" aria-labelledby="my-ideas-heading">
+                    <div class="section-header">
+                        <div>
+                            <p class="section-eyebrow">Sekcja 4 · Twoje wpisy</p>
+                            <h2 id="my-ideas-heading" class="card-title">Moje zgłoszone pomysły</h2>
+                        </div>
+                        <span id="my-ideas-count" class="count-badge">0</span>
+                    </div>
+
+                    <div id="my-ideas-feedback" class="alert" role="status" hidden></div>
+
+                    <ul id="my-ideas-list" class="ideas-list" hidden></ul>
+                    <p id="my-ideas-empty" class="empty-state">
+                        Nie dodałeś jeszcze żadnych pomysłów na prezent.
+                    </p>
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <p>Wesołych Świąt! Pamiętaj, aby zachować swój PIN dla siebie.</p>
+        </footer>
+    </div>
+</body>
+</html>
