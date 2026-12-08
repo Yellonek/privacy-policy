@@ -1,38 +1,38 @@
-# Rodzinne Losowanie Świąteczne (Secret Santa)
+# Rodzinne Losowanie Świąteczne (Secret Santa) — tryb „Ślepy Organizator”
 
 Prosta, responsywna (mobile-first) aplikacja webowa hostowana statycznie na **GitHub Pages** i połączona z darmową bazą **Supabase**.
 
-## Struktura projektu
+Losowanie par odbywa się **bezpośrednio w bazie danych**, a każdy uczestnik przy pierwszym wejściu sam ustawia swój tajny PIN (zapisywany jako hash `bcrypt`). Dzięki temu organizator nie widzi ani przypisań, ani cudzych PIN-ów.
 
-- `index.html`, `style.css`, `app.js` – czysty frontend z klientem `@supabase/supabase-js@2` z CDN.
-- `config.js` – miejsce na `SUPABASE_URL` oraz `SUPABASE_ANON_KEY`.
-- `supabase/schema.sql` – schemat tabel (`participants`, `gift_ideas`), RLS i bezpieczne funkcje RPC.
-- `scripts/generate-draw.mjs` – pomocniczy skrypt Node.js do wygenerowania losowania bez powtórzeń, unikalnych PIN-ów oraz zapytania `INSERT`.
+## Pliki aplikacji (do wrzucenia na GitHub Pages)
 
-## Checklista wdrożenia krok po kroku
+- `index.html` – interfejs uczestnika oraz chroniony hasłem **Panel organizatora**
+- `style.css` – responsywne style mobile-first
+- `app.js` – logika logowania, pomysłów na prezenty i panelu organizatora
+- `config.js` – konfiguracja `SUPABASE_URL` i `SUPABASE_ANON_KEY`
 
-### 1. Konfiguracja bazy Supabase
-1. Utwórz nowy projekt w [Supabase](https://supabase.com/).
-2. Wejdź w **SQL Editor** -> **New query**, wklej całą zawartość pliku `supabase/schema.sql` i kliknij **Run**.
-3. Przejdź do **Project Settings** -> **Data API / API Keys** (lub kliknij przycisk **Connect** na górze strony):
-   - skopiuj **Project URL** (`https://xxxx.supabase.co`),
-   - skopiuj klucz publiczny **anon** / **publishable** (nie używaj klucza `service_role`!).
-4. Upewnij się w **Authentication** -> **Settings** / **Data API**, że API dla schematu `public` jest włączone (domyślnie jest włączone).
+Plik `supabase/schema.sql` służy do jednorazowego uruchomienia w **Supabase SQL Editor**.
 
-### 2. Wygenerowanie losowania i PIN-ów
-1. Otwórz `scripts/generate-draw.mjs` i wpisz członków rodziny w `PARTICIPANTS` oraz ewentualne wykluczenia w `EXCLUDED_PAIRS` / `EXCLUDED_DIRECTED`.
-2. Ustaw docelowy adres `APP_URL` (np. `https://twoj-login.github.io/LosowanieSwiateczne/`).
-3. Uruchom lokalnie:
-   ```bash
-   node scripts/generate-draw.mjs
-   ```
-4. Skopiuj wygenerowany blok `BEGIN; INSERT INTO public.participants ...; COMMIT;` i uruchom go w **Supabase SQL Editor**.
-5. Zachowaj wygenerowane PIN-y / linki wyłącznie prywatnie i roześlij każdemu tylko jego własny link (nie commituj wyników losowania na GitHub!).
+## Jak uruchomić krok po kroku
 
-### 3. Konfiguracja frontendu i publikacja na GitHub Pages
-1. Otwórz `config.js` i wpisz swoje `SUPABASE_URL` oraz `SUPABASE_ANON_KEY`.
-2. Wypchnij pliki (`index.html`, `style.css`, `app.js`, `config.js`, itd.) do repozytorium na GitHubie.
-3. W repozytorium GitHub przejdź do **Settings** -> **Pages**:
-   - w sekcji **Build and deployment** wybierz **Deploy from a branch**,
-   - wskaż gałąź `main` oraz folder `/ (root)` i kliknij **Save**.
-4. Po 1–2 minutach strona będzie dostępna pod adresem GitHub Pages.
+### 1. Baza danych Supabase
+1. Wejdź do swojego projektu w [Supabase](https://supabase.com/) -> **SQL Editor** -> **New query**.
+2. Wklej całą zawartość pliku `supabase/schema.sql` i kliknij **Run**.
+3. Upewnij się, że w `config.js` wpisane są Twoje `SUPABASE_URL` oraz `SUPABASE_ANON_KEY` (`sb_publishable_...`).
+
+### 2. Publikacja na GitHub Pages
+1. Wrzuć pliki `index.html`, `style.css`, `app.js` oraz `config.js` na GitHuba (np. do podfolderu `swieta/` w repozytorium GitHub Pages).
+2. Poczekaj 1–2 minuty na wdrożenie strony.
+
+### 3. Pierwsze losowanie (Panel organizatora)
+1. Otwórz swoją stronę w przeglądarce i kliknij **Panel organizatora** na dole strony.
+2. Ustaw jednorazowe **hasło organizatora** (min. 6 znaków).
+3. Wpisz imiona uczestników (jedno w linii) oraz ewentualne wykluczenia par (np. `Anna - Marek`).
+4. Kliknij **Wykonaj nowe losowanie**.
+5. Wyślij rodzinie **jeden wspólny link** do strony — każda osoba wybierze swoje imię, ustawi własny PIN i zobaczy wylosowaną przez siebie osobę.
+
+### 4. Resetowanie w kolejnych latach lub po testach
+W **Panelu organizatora** możesz w każdej chwili:
+- uruchomić **nowe losowanie** (z opcjonalnym wyczyszczeniem bazy pomysłów i zresetowaniem lub zachowaniem PIN-ów),
+- **wyczyścić samą bazę pomysłów** bez zmiany wylosowanych par,
+- **zresetować PIN** konkretnej osobie, jeśli go zapomniała.

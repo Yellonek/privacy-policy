@@ -27,49 +27,96 @@
                 </span>
             </section>
 
-            <!-- Stan początkowego ładowania (np. automatyczne logowanie z URL lub localStorage) -->
+            <!-- Stan początkowego ładowania -->
             <section id="loading-view" class="card loading-card" aria-live="polite" hidden>
                 <div class="spinner" aria-hidden="true"></div>
-                <p id="loading-text" class="loading-text">Sprawdzanie Twojego PIN-u...</p>
+                <p id="loading-text" class="loading-text">Ładowanie losowania...</p>
             </section>
 
-            <!-- Ekran logowania po PIN-ie -->
-            <section id="login-view" class="card login-card" aria-labelledby="login-heading">
+            <!-- Ekran logowania uczestnika (wybór imienia + własny PIN) -->
+            <section id="login-view" class="card login-card" aria-labelledby="login-heading" hidden>
                 <h2 id="login-heading" class="card-title">Wejdź do losowania</h2>
-                <p class="card-description">
-                    Wpisz swój indywidualny PIN otrzymany od organizatora lub otwórz swój spersonalizowany link.
-                </p>
 
-                <form id="login-form" class="stack-form" novalidate>
+                <div id="no-draw-notice" class="empty-state" hidden>
+                    <p class="empty-state-title">Losowanie nie zostało jeszcze uruchomione.</p>
+                    <p class="empty-state-sub">
+                        Jeśli jesteś organizatorem, otwórz <strong>Panel organizatora</strong> na dole strony,
+                        aby wpisać listę uczestników i przeprowadzić losowanie.
+                    </p>
+                </div>
+
+                <form id="login-form" class="stack-form" novalidate hidden>
+                    <p class="card-description">
+                        Wybierz swoje imię z listy. Przy pierwszym wejściu ustawisz własny PIN — nikt inny (nawet organizator) nie będzie go znać.
+                    </p>
+
                     <div class="form-group">
-                        <label for="pin-input" class="form-label">Twój PIN</label>
-                        <input
-                            id="pin-input"
-                            name="pin"
-                            type="text"
-                            class="form-input pin-input"
-                            placeholder="np. A7K9P2"
-                            autocomplete="one-time-code"
-                            autocapitalize="characters"
-                            spellcheck="false"
-                            minlength="4"
-                            maxlength="12"
-                            required
-                        >
-                        <p class="form-hint">Wielkość liter nie ma znaczenia (4–12 znaków).</p>
+                        <label for="login-name" class="form-label">Kim jesteś?</label>
+                        <select id="login-name" name="name" class="form-select" required>
+                            <option value="">Wybierz swoje imię...</option>
+                        </select>
+                    </div>
+
+                    <div id="pin-fields-wrap" class="stack-form" hidden>
+                        <div id="pin-setup-notice" class="alert alert-info" hidden>
+                            To Twoje pierwsze wejście! Ustaw własny tajny PIN (4–12 znaków), aby tylko Ty mógł zobaczyć swój wynik.
+                        </div>
+
+                        <div class="form-group">
+                            <label id="pin-label" for="pin-input" class="form-label">Twój PIN</label>
+                            <div class="input-with-toggle">
+                                <input
+                                    id="pin-input"
+                                    name="pin"
+                                    type="password"
+                                    class="form-input pin-input"
+                                    placeholder="np. 1234 lub GWIAZDKA"
+                                    autocomplete="current-password"
+                                    autocapitalize="characters"
+                                    spellcheck="false"
+                                    minlength="4"
+                                    maxlength="12"
+                                    required
+                                >
+                                <button
+                                    id="toggle-pin-visibility"
+                                    type="button"
+                                    class="btn btn-outline btn-sm toggle-pin-btn"
+                                    aria-pressed="false"
+                                >
+                                    Pokaż
+                                </button>
+                            </div>
+                            <p class="form-hint">Wielkość liter nie ma znaczenia (4–12 znaków).</p>
+                        </div>
+
+                        <div id="pin-confirm-group" class="form-group" hidden>
+                            <label for="pin-confirm-input" class="form-label">Powtórz PIN</label>
+                            <input
+                                id="pin-confirm-input"
+                                name="pinConfirm"
+                                type="password"
+                                class="form-input pin-input"
+                                placeholder="Wpisz PIN jeszcze raz"
+                                autocomplete="new-password"
+                                autocapitalize="characters"
+                                spellcheck="false"
+                                minlength="4"
+                                maxlength="12"
+                            >
+                        </div>
                     </div>
 
                     <div id="login-error" class="alert alert-error" role="alert" hidden></div>
 
-                    <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+                    <button id="login-submit" type="submit" class="btn btn-primary btn-full" disabled>
                         <span class="btn-label">Zobacz moje losowanie</span>
                     </button>
                 </form>
             </section>
 
-            <!-- Widok główny po zalogowaniu -->
+            <!-- Widok główny po zalogowaniu uczestnika -->
             <div id="dashboard-view" class="dashboard" hidden>
-                <!-- Pasek zalogowanego uczestnika -->
                 <div class="card user-bar">
                     <div class="user-bar-info">
                         <span class="user-bar-label">Zalogowano jako</span>
@@ -80,7 +127,7 @@
                             Odśwież
                         </button>
                         <button id="logout-btn" type="button" class="btn btn-outline btn-sm">
-                            Zmień PIN / Wyloguj
+                            Zmień osobę / Wyloguj
                         </button>
                     </div>
                 </div>
@@ -223,10 +270,204 @@
                     </p>
                 </section>
             </div>
+
+            <!-- Panel organizatora (ślepe losowanie i reset bazy) -->
+            <section id="admin-view" class="dashboard" aria-labelledby="admin-heading" hidden>
+                <div class="card user-bar">
+                    <div class="user-bar-info">
+                        <span class="user-bar-label">Tryb zarządzania</span>
+                        <strong id="admin-heading" class="user-bar-name">Panel organizatora</strong>
+                    </div>
+                    <div class="user-bar-actions">
+                        <button id="admin-back-btn" type="button" class="btn btn-outline btn-sm">
+                            ← Wróć do logowania
+                        </button>
+                        <button id="admin-logout-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+                            Wyloguj z panelu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pierwsze ustawienie hasła organizatora -->
+                <section id="admin-setup-card" class="card login-card" hidden>
+                    <h2 class="card-title">Ustaw hasło organizatora</h2>
+                    <p class="card-description">
+                        To jednorazowa konfiguracja. Dzięki temu hasłu tylko Ty będziesz mógł uruchomić nowe losowanie
+                        lub zresetować bazę pomysłów — nadal nie widząc przypisań ani PIN-ów uczestników.
+                    </p>
+                    <form id="admin-setup-form" class="stack-form" novalidate>
+                        <div class="form-group">
+                            <label for="admin-new-password" class="form-label">Hasło organizatora</label>
+                            <input
+                                id="admin-new-password"
+                                type="password"
+                                class="form-input"
+                                placeholder="Minimum 6 znaków"
+                                autocomplete="new-password"
+                                minlength="6"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-new-password-confirm" class="form-label">Powtórz hasło</label>
+                            <input
+                                id="admin-new-password-confirm"
+                                type="password"
+                                class="form-input"
+                                placeholder="Wpisz hasło jeszcze raz"
+                                autocomplete="new-password"
+                                minlength="6"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+                        <div id="admin-setup-error" class="alert alert-error" role="alert" hidden></div>
+                        <button id="admin-setup-submit" type="submit" class="btn btn-primary btn-full">
+                            <span class="btn-label">Zapisz hasło i otwórz panel</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Logowanie do panelu organizatora -->
+                <section id="admin-login-card" class="card login-card" hidden>
+                    <h2 class="card-title">Zaloguj się jako organizator</h2>
+                    <p class="card-description">
+                        Wpisz hasło organizatora, aby zarządzać losowaniem i listą uczestników.
+                    </p>
+                    <form id="admin-login-form" class="stack-form" novalidate>
+                        <div class="form-group">
+                            <label for="admin-login-password" class="form-label">Hasło organizatora</label>
+                            <input
+                                id="admin-login-password"
+                                type="password"
+                                class="form-input"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </div>
+                        <div id="admin-login-error" class="alert alert-error" role="alert" hidden></div>
+                        <button id="admin-login-submit" type="submit" class="btn btn-primary btn-full">
+                            <span class="btn-label">Wejdź do panelu</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Zawartość panelu organizatora po zalogowaniu -->
+                <div id="admin-panel-content" class="dashboard" hidden>
+                    <div class="alert alert-info">
+                        <strong>Tryb ślepego organizatora:</strong> losowanie wykonuje się bezpośrednio w bazie danych.
+                        Nikt — włącznie z Tobą — nie zobaczy tutaj par ani PIN-ów uczestników.
+                    </div>
+
+                    <div id="admin-global-feedback" class="alert" role="status" hidden></div>
+
+                    <!-- 1. Nowe losowanie -->
+                    <section class="card">
+                        <p class="section-eyebrow">Losowanie</p>
+                        <h2 class="card-title">Nowe losowanie i przypisanie osób</h2>
+                        <p class="card-description">
+                            Wpisz imiona uczestników (każde w nowej linii). Po kliknięciu przycisku baza wylosuje pary bez powtórzeń i bez wylosowania samego siebie.
+                        </p>
+
+                        <form id="admin-draw-form" class="stack-form" novalidate>
+                            <div class="form-group">
+                                <label for="admin-names-input" class="form-label">Lista uczestników (po 1 imieniu w linii)</label>
+                                <textarea
+                                    id="admin-names-input"
+                                    class="form-textarea"
+                                    rows="6"
+                                    placeholder="Anna&#10;Marek&#10;Kasia&#10;Tomek"
+                                    required
+                                ></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="admin-exclusions-input" class="form-label">
+                                    Wykluczone pary <span class="optional-tag">(opcjonalnie, po 1 parze w linii)</span>
+                                </label>
+                                <textarea
+                                    id="admin-exclusions-input"
+                                    class="form-textarea"
+                                    rows="3"
+                                    placeholder="Anna - Marek&#10;Kasia - Tomek"
+                                ></textarea>
+                                <p class="form-hint">
+                                    Osoby z pary połączonej myślnikiem (np. małżeństwa) nie wylosują siebie nawzajem.
+                                </p>
+                            </div>
+
+                            <label class="checkbox-row">
+                                <input id="admin-clear-ideas" type="checkbox" checked>
+                                <span>Wyczyść wszystkie obecne pomysły na prezenty (zalecane przy nowym roku)</span>
+                            </label>
+
+                            <label class="checkbox-row">
+                                <input id="admin-keep-pins" type="checkbox">
+                                <span>Zachowaj dotychczasowe PIN-y dla osób o identycznym imieniu</span>
+                            </label>
+
+                            <div id="admin-draw-feedback" class="alert" role="status" hidden></div>
+
+                            <div id="admin-draw-actions" class="action-row">
+                                <button id="admin-draw-submit" type="submit" class="btn btn-primary">
+                                    <span class="btn-label">Wykonaj nowe losowanie</span>
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- 2. Reset bazy pomysłów -->
+                    <section class="card">
+                        <p class="section-eyebrow">Porządki</p>
+                        <h2 class="card-title">Reset bazy pomysłów</h2>
+                        <p class="card-description">
+                            Usuwa wyłącznie wszystkie zapisane pomysły na prezenty, nie zmieniając aktualnie wylosowanych par ani PIN-ów uczestników.
+                            Aktualna liczba pomysłów w bazie: <strong id="admin-ideas-count">0</strong>.
+                        </p>
+
+                        <div id="admin-clear-ideas-feedback" class="alert" role="status" hidden></div>
+
+                        <div id="admin-clear-ideas-actions" class="action-row">
+                            <button id="admin-clear-ideas-btn" type="button" class="btn btn-danger-outline">
+                                Wyczyść wszystkie pomysły
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- 3. Status uczestników i reset PIN-u -->
+                    <section class="card">
+                        <div class="section-header">
+                            <div>
+                                <p class="section-eyebrow">Uczestnicy</p>
+                                <h2 class="card-title">Status PIN-ów i pomoc</h2>
+                            </div>
+                            <button id="admin-refresh-btn" type="button" class="btn btn-secondary btn-sm">
+                                Odśwież
+                            </button>
+                        </div>
+                        <p id="admin-last-draw" class="form-hint"></p>
+                        <p class="card-description">
+                            Jeśli ktoś zapomniał swojego PIN-u, możesz go tu zresetować — wtedy ta osoba ustawi nowy PIN przy kolejnym wejściu (bez zmiany losowania).
+                        </p>
+
+                        <div id="admin-participants-feedback" class="alert" role="status" hidden></div>
+                        <ul id="admin-participants-list" class="admin-participants-list" hidden></ul>
+                        <p id="admin-participants-empty" class="empty-state">
+                            Brak uczestników — wykonaj pierwsze losowanie powyżej.
+                        </p>
+                    </section>
+                </div>
+            </section>
         </main>
 
         <footer class="site-footer">
             <p>Wesołych Świąt! Pamiętaj, aby zachować swój PIN dla siebie.</p>
+            <p class="footer-admin-wrap">
+                <button id="open-admin-btn" type="button" class="link-button">
+                    Panel organizatora
+                </button>
+            </p>
         </footer>
     </div>
 </body>

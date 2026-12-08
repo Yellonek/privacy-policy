@@ -30,6 +30,10 @@
     --warning-border: #edd382;
     --warning-text: #6c4f00;
 
+    --info-bg: #eff6ff;
+    --info-border: #bfdbfe;
+    --info-text: #1e3a8a;
+
     --radius-lg: 16px;
     --radius-md: 12px;
     --radius-sm: 8px;
@@ -123,7 +127,7 @@ body {
 }
 
 .login-card {
-    max-width: 480px;
+    max-width: 500px;
     width: 100%;
     margin: 8px auto 0;
 }
@@ -344,12 +348,24 @@ body {
     resize: vertical;
 }
 
+.input-with-toggle {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.input-with-toggle .form-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.toggle-pin-btn {
+    flex-shrink: 0;
+}
+
 .pin-input {
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-weight: 700;
-    font-size: 1.15rem;
-    text-align: center;
+    letter-spacing: 0.08em;
+    font-weight: 600;
 }
 
 .form-input:focus,
@@ -364,6 +380,27 @@ body {
     margin: 0;
     font-size: 0.84rem;
     color: var(--text-muted);
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background-color: #fcfaf6;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 0.92rem;
+    color: var(--text-main);
+}
+
+.checkbox-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
 }
 
 /* Przyciski */
@@ -384,7 +421,8 @@ body {
     transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
-.btn:focus-visible {
+.btn:focus-visible,
+.link-button:focus-visible {
     outline: 3px solid rgba(27, 67, 50, 0.35);
     outline-offset: 2px;
 }
@@ -467,6 +505,30 @@ body {
     background-color: var(--error-bg);
 }
 
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.link-button {
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+}
+
+.link-button:hover {
+    color: var(--primary);
+}
+
 /* Alerty */
 .alert {
     padding: 12px 14px;
@@ -491,6 +553,12 @@ body {
     background-color: var(--warning-bg);
     border-color: var(--warning-border);
     color: var(--warning-text);
+}
+
+.alert-info {
+    background-color: var(--info-bg);
+    border-color: var(--info-border);
+    color: var(--info-text);
 }
 
 .anonymity-note {
@@ -602,6 +670,60 @@ body {
     color: var(--accent);
 }
 
+/* Lista uczestników w panelu organizatora */
+.admin-participants-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-participant-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background-color: #fcfaf6;
+}
+
+.admin-participant-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-participant-name {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.status-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-pill-ready {
+    background-color: var(--success-bg);
+    border: 1px solid var(--success-border);
+    color: var(--success-text);
+}
+
+.status-pill-pending {
+    background-color: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-text);
+}
+
 .empty-state {
     margin: 6px 0 0;
     padding: 18px 14px;
@@ -610,6 +732,16 @@ body {
     text-align: center;
     color: var(--text-muted);
     font-size: 0.93rem;
+}
+
+.empty-state-title {
+    margin: 0 0 6px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.empty-state-sub {
+    margin: 0;
 }
 
 .site-footer {
@@ -621,6 +753,10 @@ body {
 
 .site-footer p {
     margin: 0;
+}
+
+.footer-admin-wrap {
+    margin-top: 10px !important;
 }
 
 @media (min-width: 640px) {
